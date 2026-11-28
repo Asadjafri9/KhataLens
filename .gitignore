@@ -5,6 +5,9 @@ dist-ssr
 
 # Dependencies
 node_modules
+.next
+out
+build
 .pnp
 .pnp.js
 
@@ -50,3 +53,10 @@ lerna-debug.log*
 .vite-inspect
 *.db
 __pycache__/
+.vercel
+.env*
+!.env.example
+
+# Build info
+*.tsbuildinfo
+.claude/

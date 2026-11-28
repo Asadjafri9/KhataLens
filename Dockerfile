@@ -1,25 +1,22 @@
-# Build stage — frontend
-FROM node:20-slim AS frontend-build
+FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+RUN npm ci
+
+FROM node:22-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-# Production stage — backend + served frontend
-FROM python:3.11-slim
+FROM node:22-alpine AS runner
 WORKDIR /app
-
-# Install system deps for Pillow
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libjpeg62-turbo libopenjp2-7 libpng16-16 \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY . .
-COPY --from=frontend-build /app/dist ./dist
-
-EXPOSE 8000
-CMD ["python", "api.py"]
+ENV NODE_ENV=production
+RUN addgroup -S nextjs && adduser -S nextjs -G nextjs
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nextjs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nextjs /app/.next/static ./.next/static
+USER nextjs
+EXPOSE 3000
+ENV PORT=3000
+CMD ["node", "server.js"]

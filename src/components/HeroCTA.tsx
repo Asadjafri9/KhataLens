@@ -1,16 +1,16 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 export function HeroCTA() {
   const { user, signInWithGoogle } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const handleGetStarted = () => {
     if (user) {
-      navigate("/customer");
+      router.push("/customer");
     } else {
-      navigate("/login");
+      router.push("/login");
     }
   };
 

@@ -1,6 +1,7 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Bot, FileSpreadsheet, LogOut, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NavLink } from "@/components/NavLink";
@@ -31,10 +32,16 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ title, subtitle, actions, children }: DashboardShellProps) {
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
+  const router = useRouter();
   const { signOut } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const navStripRef = useRef<HTMLDivElement>(null);
+
+  // On phones the tab strip scrolls sideways; keep the active tab visible.
+  useEffect(() => {
+    navStripRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [pathname]);
 
   return (
     <div className="min-h-screen bg-grid text-ink">
@@ -47,13 +54,13 @@ export function DashboardShell({ title, subtitle, actions, children }: Dashboard
               <div className="text-[10px] uppercase tracking-[0.3em] text-ink-soft">KhataLens / Dashboard</div>
               <div className="mt-1 flex min-w-0 items-baseline gap-3">
                 <h1 className="font-display text-2xl sm:text-3xl text-ink shrink-0">{title}</h1>
-                <p className="min-w-0 text-sm sm:text-base text-ink-soft truncate">{subtitle}</p>
+                <p className="hidden min-w-0 text-sm sm:block sm:text-base text-ink-soft truncate">{subtitle}</p>
               </div>
             </div>
             {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
           </div>
 
-          <div className="lg:hidden overflow-x-auto border-t border-border/70 px-4 py-3 sm:px-6">
+          <div ref={navStripRef} className="lg:hidden overflow-x-auto border-t border-border/70 px-4 py-3 sm:px-6">
             <div className="flex gap-2 min-w-max">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -69,6 +76,15 @@ export function DashboardShell({ title, subtitle, actions, children }: Dashboard
                   </NavLink>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(true)}
+                aria-label="Log Out"
+                className="inline-flex items-center gap-2 rounded-full border border-red-300/60 bg-red-50 px-4 py-2 text-sm font-medium text-red-700"
+              >
+                <LogOut className="size-4" />
+                Log Out
+              </button>
             </div>
           </div>
         </header>
@@ -80,7 +96,7 @@ export function DashboardShell({ title, subtitle, actions, children }: Dashboard
 
               <div className="relative flex w-full items-center justify-center">
                 <Link
-                  to="/customer"
+                  href="/customer"
                   className="flex h-16 w-16 items-center justify-center rounded-2xl border border-primary-foreground/25 bg-background/95 shadow-[inset_0_1px_0_hsl(var(--primary)/0.10),0_8px_20px_hsl(var(--primary-darker)/0.28)]"
                 >
                   <img src="/khatalens-logo.png" alt="KhataLens" className="h-10 w-10 object-contain" />
@@ -131,7 +147,7 @@ export function DashboardShell({ title, subtitle, actions, children }: Dashboard
             <main className="flex-1 overflow-hidden px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={location.pathname}
+                  key={pathname}
                   initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
@@ -164,7 +180,7 @@ export function DashboardShell({ title, subtitle, actions, children }: Dashboard
                 className="h-11 rounded-full bg-primary-foreground px-6 text-primary hover:bg-primary-soft hover:text-primary"
                 onClick={async () => {
                   await signOut();
-                  navigate("/");
+                  router.push("/");
                 }}
               >
                 Yes, exit
